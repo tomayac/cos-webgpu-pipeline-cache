@@ -91,8 +91,9 @@ async function compile() {
 // In a frame, compile at once and report to the embedder.
 if (params.has('frame')) {
   compile().then(
-    (result) => parent.postMessage(result, '*'),
-    (error) => parent.postMessage({ error: error.message }, '*'),
+    (result) => parent.postMessage({ type: 'pipeline-cache', ...result }, '*'),
+    (error) =>
+      parent.postMessage({ type: 'pipeline-cache', error: error.message }, '*'),
   );
 } else {
   const rows = document.querySelector('#rows');
@@ -136,7 +137,13 @@ if (params.has('frame')) {
       iframe.allow = 'cross-origin-storage';
       iframe.hidden = true;
       const onMessage = (event) => {
-        if (event.source !== iframe.contentWindow) return;
+        // The frame may post other messages, such as the COS extension's own.
+        if (
+          event.source !== iframe.contentWindow ||
+          event.data?.type !== 'pipeline-cache'
+        ) {
+          return;
+        }
         removeEventListener('message', onMessage);
         iframe.remove();
         resolve(event.data);
