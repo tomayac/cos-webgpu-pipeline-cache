@@ -1,0 +1,113 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Thomas Steiner
+SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WebGPU pipeline cache partitioning</title>
+    <meta
+      name="description"
+      content="Checks whether a compiled WebGPU pipeline is reused across sites."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fff;
+        --fg: #1b1b1f;
+        --muted: #5d5d66;
+        --line: #d9d9de;
+        font-family: system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141417;
+          --fg: #ececf1;
+          --muted: #a0a0ab;
+          --line: #34343b;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        margin: 0 auto;
+        max-width: 60rem;
+        padding: 1rem;
+        line-height: 1.5;
+      }
+      p,
+      li {
+        color: var(--muted);
+      }
+      button {
+        font: inherit;
+        padding: 0.4rem 0.9rem;
+        margin: 0 0.5rem 0.5rem 0;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-block: 1rem;
+      }
+      th,
+      td {
+        text-align: start;
+        padding: 0.4rem 0.6rem;
+        border-bottom: 1px solid var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>WebGPU pipeline cache partitioning</h1>
+    <p>
+      Compiles a large compute shader and times
+      <code>createShaderModule()</code> plus
+      <code>createComputePipelineAsync()</code>. Browsers cache compiled
+      pipelines, keyed by the top-level site and the frame's site. To see it:
+    </p>
+    <ol>
+      <li>
+        <strong>New shader</strong>, then <strong>Compile here</strong>: a cold
+        compile, which takes seconds.
+      </li>
+      <li>
+        <strong>Compile here</strong> again: a cache hit, in milliseconds.
+      </li>
+      <li>
+        <strong>Compile in a cross-site frame</strong>: the same shader, framed
+        from <span id="other"></span>, compiles cold again.
+      </li>
+    </ol>
+    <p>
+      The page also stores the shader in
+      <a href="https://github.com/WICG/cross-origin-storage"
+        >Cross-Origin Storage</a
+      >
+      (COS) when the browser supports it, which saves the download but not the
+      compile.
+    </p>
+    <button id="new" type="button">New shader</button>
+    <button id="here" type="button">Compile here</button>
+    <button id="frame" type="button">Compile in a cross-site frame</button>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Context</th>
+            <th>Salt</th>
+            <th>Shader source</th>
+            <th>Compile time</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="status" role="status"></p>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
